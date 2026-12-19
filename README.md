@@ -3,6 +3,15 @@
 
 > Discover your next favorite movie.
 
+## 🌐 Live Demo
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Cine%20Match-D94360?style=for-the-badge&logo=streamlit&logoColor=white)](https://cinematch-yewon.streamlit.app)
+
+🔗 https://cinematch-yewon.streamlit.app
+
+PC, 태블릿, 모바일 환경에서 이용할 수 있는
+반응형 영화 추천 웹 서비스입니다.
+
 콘텐츠 기반 필터링(Content-Based Filtering)을 활용한
 영화 추천 시스템입니다.
 
@@ -50,6 +59,10 @@ TF-IDF와 Cosine Similarity를 활용하여 추천 알고리즘을
 | API | TMDB API, Requests |
 | Development | Google Colab, VS Code |
 | Version Control | Git, GitHub |
+- Responsive Web Design
+- CSS Grid & Flexbox
+- CSS Media Queries
+- Streamlit Community Cloud Deployment
 
 ## 📊 Dataset
 
