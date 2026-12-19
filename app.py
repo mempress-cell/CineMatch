@@ -2,6 +2,8 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import requests
+import os
+from live_data import build_live_data
 from html import escape
 from urllib.parse import quote
 
@@ -135,30 +137,79 @@ st.markdown("""
 
 BASE_DIR = Path(__file__).resolve().parent
 
-@st.cache_data
-def load_data():
+@st.cache_data(ttl=3600)
+def load_data(live=False):
+
+    if live:
+
+        return build_live_data(
+            st.secrets["TMDB_TOKEN"],
+            pages=2
+        )
 
     movies = pd.read_csv(
-        BASE_DIR / 'movie_catalog.csv'
+        BASE_DIR / "movie_catalog.csv"
     )
 
     tfidf_matrix = load_npz(
-        BASE_DIR / 'tfidf_matrix.npz'
+        BASE_DIR / "tfidf_matrix.npz"
     )
 
     feature_names = np.load(
-        BASE_DIR / 'feature_names.npy',
+        BASE_DIR / "feature_names.npy",
         allow_pickle=False
     )
 
     return movies, tfidf_matrix, feature_names
 
 
-movies, tfidf_matrix, feature_names = load_data()
+required_files = [
+    BASE_DIR / "movie_catalog.csv",
+    BASE_DIR / "tfidf_matrix.npz",
+    BASE_DIR / "feature_names.npy"
+]
+
+use_live = (
+    os.getenv("CINEMATCH_LIVE") == "1"
+    or not all(
+        path.exists() for path in required_files
+    )
+)
+
+try:
+
+    with st.spinner("Loading movie database..."):
+
+        movies, tfidf_matrix, feature_names = load_data(
+            use_live
+        )
+
+except (requests.RequestException, ValueError, KeyError):
+
+    st.error(
+        "Unable to load the movie database. "
+        "Please check the data source and API configuration."
+    )
+
+    st.stop()
+
 
 assert len(movies) == tfidf_matrix.shape[0]
 
 assert len(feature_names) == tfidf_matrix.shape[1]
+
+if use_live:
+
+    st.caption(
+        f"Live TMDB Catalog · {len(movies)} movies"
+    )
+
+else:
+
+    st.caption(
+        f"Original Movie Catalog · {len(movies):,} movies"
+    )
+
 def recommend(movie_index, top_n=5):
 
     scores = cosine_similarity(

@@ -58,6 +58,17 @@ TMDB 5000 Movie Dataset을 사용했습니다.
 영화 정보와 크레딧 데이터를 병합한 후 결측치와
 중복 데이터를 처리하여 추천 시스템에 활용했습니다.
 
+### Live TMDB API Integration
+
+Cine Match는 두 가지 영화 데이터 모드를 지원합니다.
+
+- **Original Dataset Mode**: Kaggle TMDB 5000 Movie Dataset을 기반으로 약 4,800편의 영화에 대한 콘텐츠 기반 추천을 제공합니다.
+- **Live API Mode**: TMDB API를 통해 현재 인기 영화와 관련 메타데이터를 수집하고, TF-IDF 벡터화 및 코사인 유사도를 계산하여 영화 추천을 제공합니다.
+
+로컬 데이터 파일이 존재하지 않는 경우 Live API Mode로 자동 전환됩니다. API 호출 결과는 1시간 동안 캐싱하여 불필요한 요청을 줄이고 서비스 효율성을 개선했습니다.
+
+Live API Mode는 초기 설정상 최대 약 40편의 영화를 대상으로 하므로 기존 데이터셋 기반 모드와 추천 결과가 다를 수 있습니다.
+
 ### Data Availability
 
 원본 데이터셋과 가공된 추천 데이터 파일은
