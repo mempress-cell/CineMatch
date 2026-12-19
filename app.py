@@ -127,6 +127,136 @@ st.markdown("""
     font-size: 12px;
     font-weight: 500;
 }
+/* Responsive Recommendation Grid */
+
+.recommendation-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+}
+
+.recommendation-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 12px;
+}
+
+.recommendation-poster {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 12px;
+    transition: transform 0.25s ease;
+}
+
+.recommendation-poster:hover {
+    transform: scale(1.03);
+}
+
+.poster-placeholder {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    background: #24242E;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    color: #A5A0AA;
+}
+
+.recommendation-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #F8F3ED;
+    overflow-wrap: anywhere;
+}
+
+.recommendation-meta {
+    font-size: 14px;
+    color: #A5A0AA;
+}
+
+.similarity-track {
+    height: 8px;
+    background: #24242E;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.similarity-fill {
+    height: 100%;
+    background: #D94360;
+    border-radius: 20px;
+}
+
+.recommendation-link {
+    display: block;
+    margin-top: auto;
+    padding: 12px;
+    border: 1px solid #484851;
+    border-radius: 8px;
+    background: #19191F;
+    color: #F8F3ED !important;
+    text-decoration: none !important;
+    text-align: center;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.recommendation-link:hover {
+    background: #D94360;
+    border-color: #D94360;
+    color: white !important;
+}
+
+.recommendation-link:focus-visible {
+    outline: 2px solid #ED8298;
+    outline-offset: 3px;
+}
+
+.keyword-tag {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+
+/* Tablet */
+
+@media (max-width: 1100px) {
+    .recommendation-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Small Tablet */
+
+@media (max-width: 800px) {
+    .recommendation-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    .recommendation-grid {
+        grid-template-columns: 1fr;
+        gap: 32px;
+    }
+
+    .recommendation-card {
+        padding-bottom: 24px;
+        border-bottom: 1px solid #30303A;
+    }
+
+    .recommendation-title {
+        font-size: 20px;
+    }
+
+    .recommendation-meta {
+        font-size: 15px;
+    }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -394,7 +524,6 @@ top_n = st.slider(
     max_value=10,
     value=5
 )
-
 if st.button(
     "Discover Movies",
     type="primary",
@@ -407,77 +536,112 @@ if st.button(
 
         st.subheader("You May Also Like")
 
-        for start in range(0, len(results), 5):
+        cards = []
 
-            batch = results.iloc[start:start + 5]
+        for recommended_index, row in results.iterrows():
 
-            cols = st.columns(len(batch))
+            movie_id = int(row["id"])
 
-            # 영화 포스터 및 정보 출력
-            for col, (recommended_index, row) in zip(
-                cols, batch.iterrows()
-            ):
+            poster = fetch_poster(movie_id)
 
-                with col:
+            movie_title = escape(str(row["title"]))
 
-                    poster = fetch_poster(int(row['id']))
+            rating = float(row["vote_average"])
 
-                    if poster:
-                        st.image(poster, width="stretch")
-                    else:
-                        st.info("Poster unavailable")
+            similarity = float(
+                np.clip(row["similarity"], 0, 1)
+            )
 
-                    st.markdown(f"**{row['title']}**")
+            similarity_percent = similarity * 100
 
-                    st.caption(
-                        f"⭐ {row['vote_average']:.1f} / 10"
-                    )
+            keywords = explain_recommendation(
+                selected_movie,
+                recommended_index
+            )
 
-                    st.caption(
-                        f"Similarity: {row['similarity']:.4f}"
-                    )
+            keyword_html = "".join(
+                f'<span class="keyword-tag">{escape(word)}</span>'
+                for word in keywords
+            )
 
-                    st.progress(
-                        float(np.clip(row['similarity'], 0, 1))
-                    )
+            if not keywords:
+                keyword_html = (
+                    '<span class="recommendation-meta">'
+                    'No shared keywords</span>'
+                )
 
-                    keywords = explain_recommendation(
-                        selected_movie,
-                        recommended_index
-                    )
+            if poster:
+                poster_html = f"""
+                    <img
+                        class="recommendation-poster"
+                        src="{escape(poster)}"
+                        alt="{movie_title} poster"
+                        loading="lazy"
+                    >
+                """
+            else:
+                poster_html = """
+                    <div class="poster-placeholder">
+                        Poster unavailable
+                    </div>
+                """
 
-                    st.caption("Why this movie?")
+            card_html = f"""
+            <div class="recommendation-card">
 
-                    if keywords:
+                {poster_html}
 
-                        keyword_html = "".join(
-                            f'<span class="keyword-tag">{escape(word)}</span>'
-                            for word in keywords
-                        )
+                <div class="recommendation-title">
+                    {movie_title}
+                </div>
 
-                        st.html(
-                            f'<div class="keyword-container">{keyword_html}</div>'
-                        )
+                <div class="recommendation-meta">
+                    ⭐ {rating:.1f} / 10
+                </div>
 
-                    else:
-                        st.caption("No shared keywords")
+                <div class="recommendation-meta">
+                    Similarity: {similarity:.4f}
+                </div>
 
-            # 상세 정보 버튼을 별도의 행으로 배치
-            button_cols = st.columns(len(batch))
+                <div class="similarity-track"
+                     role="progressbar"
+                     aria-label="Cosine similarity"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="{similarity_percent:.2f}">
+                    <div
+                        class="similarity-fill"
+                        style="width: {similarity_percent:.2f}%;">
+                    </div>
+                </div>
 
-            for col, (_, row) in zip(
-                button_cols, batch.iterrows()
-            ):
+                <div class="recommendation-meta">
+                    Why this movie?
+                </div>
 
-                with col:
+                <div class="keyword-container">
+                    {keyword_html}
+                </div>
 
-                    st.link_button(
-                        "View Details ↗",
-                        f"https://www.themoviedb.org/movie/{int(row['id'])}",
-                        width="stretch"
-                    )
+                <a
+                    class="recommendation-link"
+                    href="https://www.themoviedb.org/movie/{movie_id}"
+                    target="_blank"
+                    rel="noopener noreferrer">
+                    View Details ↗
+                </a>
 
-            st.write("")
+            </div>
+            """
+
+            cards.append(card_html)
+
+        st.html(
+            '<div class="recommendation-grid">'
+            + "".join(cards)
+            + '</div>'
+        )
+
 
 st.divider()
 
